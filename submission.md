@@ -1,5 +1,57 @@
 # Project 5: Mixtape Bug Hunt — Submission
 
+## AI Usage
+
+I used an AI coding assistant throughout, but as a navigation and verification partner rather
+than a bug-finder. The honest breakdown:
+
+**Codebase navigation (Milestone 1).** I had the AI read the service, route, and model files and
+summarize each module's responsibility, then trace two real call chains
+(rate → notification, listen → streak) top-down from route to service. This is where AI was most
+reliably useful — condensing a small-but-unfamiliar codebase into a mental model quickly. I
+cross-checked its file summaries against the actual code and the README's structure table; they
+held up.
+
+**Forming hypotheses vs. verifying them.** After orientation I formed hypotheses for all five
+issues. This is where AI's limits showed: my initial hypothesis for **Issue #3** (that the
+`song_tags` `outerjoin` with no `DISTINCT` would duplicate rows) was **plausible and wrong**. It
+"looked" like a classic join-fan-out bug, and an AI reasoning from the code alone would have
+happily agreed. Only by actually **reproducing it** — driving `/songs/search` and comparing the
+returned count to distinct IDs — did I find the count was correct. The real reason (SQLAlchemy's
+legacy `Query` de-duplicates single-entity results by primary key) only became clear once the
+reproduction contradicted the hypothesis. Lesson reinforced: I did **not** let the AI's
+code-only diagnosis stand; running the code is what settled it, and I swapped #3 for #1.
+
+**Reproduction (Milestone 2).** I wrote reproduction scripts that drive the real endpoints via
+Flask's test client and cross-check against direct DB queries for ground truth. AI helped scaffold
+the boilerplate (app context, test client, seed lookups), but the *design* of each reproduction —
+which seed record exposes which bug, crafting a deterministic Sunday date for the streak boundary
+instead of mocking `datetime.now` — was mine, driven by reading `seed_data.py`.
+
+**Debugging (Milestone 3).** Specific, bounded questions worked well:
+- For **#1**, after I'd located the `today.weekday() != 6` clause myself, I asked the AI to confirm
+  the `datetime.weekday()` (Mon=0…Sun=6) vs `isoweekday()` (Mon=1…Sun=7) convention — this told me
+  the clause was simply spurious, not a wrong-constant bug.
+- For **#4**, I asked "what's the structural difference between these two blocks?" comparing
+  `add_to_playlist` and `rate_song`. The AI correctly identified that `rate_song` had no
+  `create_notification` call. I verified by reading both functions and by before/after notification
+  counts.
+- For **#5**, no AI was needed — the `songs[:-1]` slice against a docstring promising "all songs"
+  was self-evident.
+
+**Where verification caught something AI-adjacent reasoning would miss.** While writing the #4
+regression test, the *test failing* (not any AI suggestion) surfaced a separate latent bug in
+`add_to_playlist` — appending via the relationship doesn't populate the NOT-NULL `position`/
+`added_by` association columns. No amount of static reasoning about `rate_song` would have found
+that; it took an actual assertion against a fresh in-memory DB. I documented it as out-of-scope.
+
+**Net:** AI accelerated reading and boilerplate and answered narrow factual questions accurately.
+It was unreliable — and once actively wrong (#3) — at diagnosing bugs from code alone. Every
+diagnosis in this document was confirmed by reproducing the behavior and reading the specific line,
+not by trusting an explanation.
+
+---
+
 ## Milestone 1: Codebase Map
 
 Mixtape is a social music app (Flask + SQLAlchemy, SQLite) where users share songs,
