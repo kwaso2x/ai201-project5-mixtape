@@ -357,3 +357,26 @@ all **passed**, independently confirming #3 does not manifest. Final state after
 - ✅ Branch `bugfix/mixtape` created.
 - ✅ App runs via `FLASK_APP=app:create_app flask run` and responds at `http://127.0.0.1:5000`
   (`GET /songs/search?q=a` → 200 with results).
+
+---
+
+## Milestone 4: Commit History
+
+`git log --oneline` on the `bugfix/mixtape` branch — one `fix:` commit per bug, conventional
+format, each message specific enough to identify the bug without reading the diff:
+
+```
+01c8ef7 docs: add AI usage section for final review
+0e72a33 docs: add codebase map, reproduction notes, and root cause analyses
+7c9775d fix: notify the song's sharer when someone rates their song
+28aa5a0 fix: return all playlist songs instead of dropping the last one
+071db00 fix: remove spurious Sunday guard that reset listening streaks
+2dfdeaa Add .gitignore file and update README with setup instructions
+7b64551 initial commit
+```
+
+Three distinct bug-fix commits (`071db00`, `28aa5a0`, `7c9775d`), each isolated to one bug and its
+service file; documentation is committed separately so the fix commits stay focused.
+
+**Test suite:** `pytest tests/` → **16 passed** (baseline was 3 failed / 10 passed; the 3 failures
+mapped exactly to bugs #5 and #1, plus a new `tests/test_notifications.py` covering bug #4).
